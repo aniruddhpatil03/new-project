@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MovieFlix</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Bebas Neue';
+            src: url('/static/fonts/BebasNeue.woff2') format('woff2');
+            font-display: swap;
+        }
+        :root {
+            --red:   #e50914;
+            --red-h: #f6121d;
+            --dark:  #141414;
+            --card:  #181818;
+            --light: #e5e5e5;
+            --muted: #aaa;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--dark);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed; width: 100%; z-index: 100; top: 0;
+            padding: 16px 56px; display: flex; align-items: center; gap: 36px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.92) 0%, transparent 100%);
+            transition: background 0.4s, box-shadow 0.4s;
+        }
+        .navbar.scrolled { background: rgba(20,20,20,0.98); box-shadow: 0 2px 20px rgba(0,0,0,0.6); }
+        .navbar-brand {
+            color: var(--red) !important;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 2.2rem; letter-spacing: 2px;
+            filter: drop-shadow(0 0 18px rgba(229,9,20,0.45));
+            text-decoration: none; flex-shrink: 0;
+            transition: filter 0.3s, transform 0.3s;
+        }
+        .navbar-brand:hover { filter: drop-shadow(0 0 28px rgba(229,9,20,0.9)); transform: scale(1.05); }
+        .nav-links { display: flex; gap: 4px; list-style: none; }
+        .nav-links a {
+            color: var(--light); text-decoration: none; font-size: 13.5px;
+            font-weight: 500; opacity: 0.75; padding: 6px 10px; border-radius: 3px;
+            position: relative; transition: opacity 0.2s;
+        }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: 0; left: 50%; right: 50%;
+            height: 2px; background: var(--red); transition: left 0.25s, right 0.25s;
+        }
+        .nav-links a:hover { opacity: 1; }
+        .nav-links a:hover::after, .nav-links a.active::after { left: 10px; right: 10px; }
+        .nav-links a.active { opacity: 1; color: #fff; font-weight: 700; }
+
+        /* HERO */
+        .hero {
+            height: 90vh;
+            background-color: #0a0a0a;
+            background-image:
+                linear-gradient(to right, rgba(0,0,0,0.88) 38%, rgba(0,0,0,0.15) 100%),
+                linear-gradient(to top, #141414 0%, transparent 28%),
+                url('/static/images/hero_bg.jpg');
+            background-size: cover; background-position: center top; background-repeat: no-repeat;
+            display: flex; align-items: center; padding: 90px 56px 0; position: relative; overflow: hidden;
+        }
+        .hero::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(ellipse 500px 400px at -40px 55%, rgba(229,9,20,0.12) 0%, transparent 70%);
+            animation: heroGlow 4s ease-in-out infinite alternate;
+        }
+        @keyframes heroGlow {
+            from { opacity: 0.6; transform: scale(1); }
+            to   { opacity: 1;   transform: scale(1.1); }
+        }
+        .hero-content { max-width: 510px; position: relative; z-index: 1; }
+        .hero-content h1 {
+            font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 900;
+            line-height: 1.07; letter-spacing: -1px; margin-bottom: 16px;
+            text-shadow: 1px 3px 18px rgba(0,0,0,0.65);
+        }
+        .hero-content h1 span {
+            color: var(--red); display: inline-block;
+            animation: textPulse 3s ease-in-out infinite;
+        }
+        @keyframes textPulse {
+            0%,100% { text-shadow: 0 0 20px rgba(229,9,20,0.3); }
+            50%      { text-shadow: 0 0 40px rgba(229,9,20,0.8), 0 0 80px rgba(229,9,20,0.3); }
+        }
+        .hero-content p { color: var(--muted); font-size: 16.5px; line-height: 1.6; margin-bottom: 26px; }
+
+        /* SEARCH */
+        .search-box { position: relative; max-width: 420px; }
+        .search-wrapper {
+            display: flex; border: 2px solid rgba(255,255,255,0.14); border-radius: 4px;
+            overflow: hidden; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px);
+            transition: border-color 0.22s, box-shadow 0.22s;
+        }
+        .search-wrapper:focus-within {
+            border-color: rgba(229,9,20,0.6);
+            box-shadow: 0 0 0 3px rgba(229,9,20,0.15);
+        }
+        #searchBox {
+            flex: 1; background: transparent; border: none; outline: none;
+            padding: 13px 15px; color: #fff; font-size: 15px; font-family: inherit;
+        }
+        #searchBox::placeholder { color: #666; }
+        .btn-netflix {
+            background: var(--red); border: none; color: #fff;
+            padding: 13px 22px; font-size: 14.5px; font-weight: 700;
+            cursor: pointer; white-space: nowrap; font-family: inherit;
+            position: relative; overflow: hidden; transition: background 0.18s;
+        }
+        .btn-netflix::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+            transform: translateX(-100%); transition: transform 0.5s;
+        }
+        .btn-netflix:hover { background: var(--red-h); }
+        .btn-netflix:hover::after { transform: translateX(100%); }
+        .btn-netflix:active { transform: scale(0.97); }
+
+        #suggestions {
+            position: absolute; width: 100%; top: calc(100% + 3px);
+            z-index: 1000; border-radius: 4px; overflow: hidden;
+            box-shadow: 0 8px 28px rgba(0,0,0,0.82);
+        }
+        #suggestions .list-group-item {
+            background: #1e1e1e; color: #ccc; border-color: rgba(255,255,255,0.05);
+            font-size: 14px; cursor: pointer; padding: 10px 15px;
+            transition: background 0.13s, color 0.13s, padding-left 0.18s; font-family: inherit;
+        }
+        #suggestions .list-group-item:hover { background: #282828; color: #fff; padding-left: 22px; }
+
+        /* SECTION */
+        .section { padding: 36px 56px 56px; }
+        .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+        .section h3 {
+            font-size: 1.35rem; font-weight: 700; color: var(--light);
+            white-space: nowrap; padding-left: 14px; position: relative;
+        }
+        .section h3::before {
+            content: ''; position: absolute; left: 0; top: 10%; bottom: 10%;
+            width: 4px; background: var(--red); border-radius: 2px;
+        }
+        .section-line { flex: 1; height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.07), transparent); }
+        .no-results { text-align: center; padding: 80px 20px; color: var(--muted); font-size: 16px; }
+        .no-results .big { font-size: 52px; margin-bottom: 16px; }
+        .mylist-empty { text-align: center; padding: 80px 20px; color: var(--muted); }
+        .mylist-empty .big { font-size: 52px; margin-bottom: 14px; }
+        .mylist-empty p { font-size: 16px; line-height: 1.7; }
+
+        /* CARDS */
+        .movie-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .card {
+            width: 185px; background: var(--card); border: none; border-radius: 6px;
+            overflow: hidden; cursor: pointer; position: relative;
+            transition: transform 0.32s cubic-bezier(0.34,1.3,0.64,1), box-shadow 0.32s ease;
+            animation: cardReveal 0.5s ease both;
+        }
+        @keyframes cardReveal {
+            from { opacity: 0; transform: translateY(30px) scale(0.95); }
+            to   { opacity: 1; transform: translateY(0)    scale(1); }
+        }
+        .card:hover {
+            transform: scale(1.08) translateY(-4px);
+            z-index: 5;
+            box-shadow: 0 16px 48px rgba(0,0,0,0.9), 0 0 0 2px rgba(229,9,20,0.4);
+        }
+
+        /* Poster image — always 185x278, fades in when loaded */
+        .card-poster {
+            width: 185px; height: 278px; object-fit: cover;
+            display: block; background-color: #252525;
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .card-poster.loaded { opacity: 1; }
+
+        .card-no-poster {
+            width: 185px; height: 278px;
+            background: linear-gradient(135deg, #252525, #1a1a1a);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 10px; padding: 12px;
+        }
+        .card-no-poster .icon { font-size: 36px; }
+        .card-no-poster .fallback-title { font-size: 11px; color: #888; text-align: center; line-height: 1.4; word-break: break-word; }
+
+        .card-info { padding: 8px 10px; background: #1a1a1a; }
+        .card-title { font-size: 12px; font-weight: 600; color: #ddd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-genre { font-size: 10px; color: #666; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Hover overlay — GPU only, no paint */
+        .card::after {
+            content: ''; position: absolute; left: 0; right: 0; top: 0; height: 278px;
+            background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, transparent 55%);
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .card:hover::after { opacity: 1; }
+
+        /* My List button on card */
+        .card-mylist-btn {
+            position: absolute; top: 8px; right: 8px;
+            width: 30px; height: 30px; border-radius: 50%;
+            background: rgba(0,0,0,0.75); border: 1.5px solid rgba(255,255,255,0.5);
+            color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 10; opacity: 0;
+            transition: opacity 0.2s, background 0.2s, transform 0.2s;
+        }
+        .card:hover .card-mylist-btn { opacity: 1; }
+        .card-mylist-btn:hover { background: var(--red); border-color: var(--red); transform: scale(1.15); }
+        .card-mylist-btn.in-list { background: var(--red); border-color: var(--red); opacity: 1; }
+
+        /* Play button on card */
+        .card-play {
+            position: absolute; bottom: 46px; left: 50%;
+            width: 40px; height: 40px; border-radius: 50%; background: #fff;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; z-index: 6;
+            transform: translateX(-50%) translateY(10px) scale(0.8);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .card-play svg { margin-left: 3px; }
+        .card:hover .card-play { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+        /* FADE IN (scroll) */
+        .fade-in { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.7s ease; }
+        .fade-in.show { opacity: 1; transform: translateY(0); }
+
+        /* HERO STAGGER */
+        .hero-content > * { opacity: 0; transform: translateY(22px); animation: heroReveal 0.65s forwards; }
+        .hero-content h1 { animation-delay: 0.05s; }
+        .hero-content p  { animation-delay: 0.2s;  }
+        .search-box      { animation-delay: 0.35s;  }
+        @keyframes heroReveal { to { opacity: 1; transform: translateY(0); } }
+
+        /* SPINNER */
+        .spinner {
+            width: 36px; height: 36px; border-radius: 50%;
+            border: 3px solid rgba(255,255,255,0.1);
+            border-top-color: var(--red);
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0); z-index: 999;
+            align-items: center; justify-content: center; padding: 20px;
+            transition: background 0.3s;
+        }
+        .modal-overlay.open { display: flex; background: rgba(0,0,0,0.85); }
+
+        .modal-box {
+            background: #181818; border-radius: 10px;
+            width: 100%; max-width: 860px; max-height: 90vh;
+            overflow-y: auto; position: relative;
+            animation: modalIn 0.35s cubic-bezier(0.34,1.2,0.64,1);
+        }
+        .modal-box.closing { animation: modalOut 0.25s ease forwards; }
+        @keyframes modalIn  { from { opacity: 0; transform: scale(0.88) translateY(30px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        @keyframes modalOut { from { opacity: 1; transform: scale(1); }  to { opacity: 0; transform: scale(0.92) translateY(20px); } }
+
+        .modal-close {
+            position: sticky; top: 12px; float: right; margin: 12px 12px 0 0;
+            width: 32px; height: 32px; border-radius: 50%;
+            background: rgba(40,40,40,0.9); border: none; color: #fff;
+            font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            z-index: 10; transition: background 0.2s, transform 0.2s;
+        }
+        .modal-close:hover { background: var(--red); transform: scale(1.1) rotate(90deg); }
+
+        .modal-backdrop { width: 100%; height: 340px; object-fit: cover; border-radius: 10px 10px 0 0; display: block; background: #111; }
+        .modal-trailer  { width: 100%; height: 340px; border: none; border-radius: 10px 10px 0 0; display: block; background: #000; }
+
+        .modal-body { padding: 26px 30px 34px; }
+        .modal-title { font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 8px; }
+        .modal-meta  { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+        .modal-year   { color: #6c6; font-size: 14px; font-weight: 600; }
+        .modal-rating {
+            background: rgba(229,9,20,0.15); border: 1px solid rgba(229,9,20,0.4);
+            color: var(--red); font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 3px;
+        }
+        .modal-runtime { color: var(--muted); font-size: 13px; border-left: 1px solid rgba(255,255,255,0.15); padding-left: 14px; }
+        .modal-genres { color: var(--muted); font-size: 13px; }
+        .modal-overview { color: #ccc; font-size: 15px; line-height: 1.75; margin-bottom: 0; }
+        .modal-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+        .modal-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 340px; color: var(--muted); font-size: 14px; }
+
+        /* GENRE PILLS */
+        .modal-genre-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+        .modal-genre-pill {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+            color: #bbb; font-size: 12px; font-weight: 500;
+            padding: 4px 12px; border-radius: 20px; letter-spacing: 0.3px;
+        }
+
+        /* SUMMARY BLOCK */
+        .modal-summary-block {
+            background: rgba(255,255,255,0.04);
+            border-left: 3px solid var(--red);
+            border-radius: 0 6px 6px 0;
+            padding: 14px 18px;
+            margin-bottom: 26px;
+            animation: fadeSlideIn 0.4s ease both;
+        }
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateX(-8px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        .modal-summary-label {
+            font-size: 10px; font-weight: 700; letter-spacing: 1.4px;
+            text-transform: uppercase; color: var(--red);
+            margin-bottom: 8px;
+        }
+
+        .btn-play {
+            display: flex; align-items: center; gap: 8px;
+            background: #fff; color: #000; border: none;
+            padding: 11px 26px; border-radius: 4px; font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: background 0.18s, transform 0.15s;
+        }
+        .btn-play:hover { background: rgba(255,255,255,0.85); transform: scale(1.03); }
+
+        .btn-mylist-modal {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(109,109,110,0.7); color: #fff; border: none;
+            padding: 11px 26px; border-radius: 4px; font-size: 15px; font-weight: 700;
+            cursor: pointer; transition: background 0.18s, transform 0.15s;
+        }
+        .btn-mylist-modal:hover { background: rgba(109,109,110,0.95); transform: scale(1.03); }
+        .btn-mylist-modal.in-list { background: var(--red); }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .navbar { padding: 12px 16px; gap: 10px; }
+            .nav-links a { font-size: 11.5px; padding: 5px 6px; }
+            .hero { padding: 80px 22px 0; height: 85vh; }
+            .section { padding: 28px 18px 44px; }
+            .card, .card-poster, .card-no-poster { width: 145px; }
+            .card-poster, .card-no-poster { height: 218px; }
+            .modal-backdrop, .modal-trailer { height: 220px; }
+            .modal-body { padding: 18px 18px 24px; }
+            .modal-title { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+    <a class="navbar-brand" href="/">MovieFlix</a>
+    <ul class="nav-links">
+        <li><a href="/"        class="{{ 'active' if active=='home'    else '' }}">Home</a></li>
+        <li><a href="/tvshows" class="{{ 'active' if active=='tvshows' else '' }}">TV Shows</a></li>
+        <li><a href="/movies"  class="{{ 'active' if active=='movies'  else '' }}">Movies</a></li>
+        <li><a href="/new"     class="{{ 'active' if active=='new'     else '' }}">New &amp; Popular</a></li>
+        <li><a href="/mylist"  class="{{ 'active' if active=='mylist'  else '' }}">My List</a></li>
+    </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+    <div class="hero-content">
+        <h1>Unlimited Movies,<br><span>Recommendations</span><br>&amp; More</h1>
+        <p>Discover your next favorite movie instantly.<br>Type a title and we'll do the rest.</p>
+        <form method="POST" action="/recommend" class="search-box">
+            <div class="search-wrapper">
+                <input id="searchBox" type="text" name="movie"
+                       placeholder="Search a movie you love..."
+                       autocomplete="off" spellcheck="false">
+                <button type="submit" class="btn-netflix">Recommend</button>
+            </div>
+            <div id="suggestions" class="list-group"></div>
+        </form>
+    </div>
+</div>
+
+<!-- RESULTS -->
+<div class="section fade-in">
+
+    {% if active == 'mylist' %}
+        <div class="section-header">
+            <h3>My List</h3>
+            <div class="section-line"></div>
+        </div>
+        <div id="myListContainer"></div>
+
+    {% elif results %}
+        <div class="section-header">
+            <h3>{{ section_title if section_title else 'Recommended for You' }}</h3>
+            <div class="section-line"></div>
+        </div>
+        <div class="movie-row">
+            {% for movie in results %}
+            <div class="card"
+                 style="animation-delay: {{ loop.index0 * 0.07 }}s"
+                 data-title="{{ movie.title }}"
+                 data-genres="{{ movie.genres }}"
+                 data-poster="{{ movie.poster }}">
+
+                {% if movie.poster %}
+                    <img class="card-poster"
+                         src="{{ movie.poster }}"
+                         alt="{{ movie.title }}"
+                         loading="lazy" decoding="async"
+                         onload="this.classList.add('loaded')"
+                         onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div class="card-no-poster" style="display:none;">
+                        <span class="icon">🎬</span>
+                        <span class="fallback-title">{{ movie.title }}</span>
+                    </div>
+                {% else %}
+                    <div class="card-no-poster">
+                        <span class="icon">🎬</span>
+                        <span class="fallback-title">{{ movie.title }}</span>
+                    </div>
+                {% endif %}
+
+                <div class="card-info">
+                    <div class="card-title">{{ movie.title }}</div>
+                    <div class="card-genre">{{ movie.genres }}</div>
+                </div>
+
+                <button class="card-mylist-btn" onclick="toggleMyList(event,this)" title="Add to My List">+</button>
+
+                <div class="card-play" onclick="openModal(event,'{{ movie.title }}')">
+                    <svg width="13" height="15" viewBox="0 0 13 15" fill="none">
+                        <path d="M1 1L12 7.5L1 14V1Z" fill="#141414"/>
+                    </svg>
+                </div>
+
+            </div>
+            {% endfor %}
+        </div>
+
+    {% elif section_title %}
+        <div class="no-results">
+            <div class="big">🎬</div>
+            {{ section_title }}
+        </div>
+    {% endif %}
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="movieModal" onclick="closeModalOnBg(event)">
+    <div class="modal-box" id="modalBox">
+        <button class="modal-close" onclick="closeModal()">✕</button>
+        <div id="modalContent">
+            <div class="modal-loading"><div class="spinner"></div>Loading…</div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* MY LIST — localStorage */
+function getMyList()      { try { return JSON.parse(localStorage.getItem('mf_mylist')||'[]'); } catch { return []; } }
+function saveMyList(list) { localStorage.setItem('mf_mylist', JSON.stringify(list)); }
+function isInList(title)  { return getMyList().some(m => m.title === title); }
+
+function toggleMyList(e, btn) {
+    e.stopPropagation();
+    const card = btn.closest('.card');
+    const { title, genres, poster } = card.dataset;
+    let list = getMyList();
+    if (isInList(title)) {
+        list = list.filter(m => m.title !== title);
+        btn.textContent = '+'; btn.classList.remove('in-list'); btn.title = 'Add to My List';
+    } else {
+        list.push({ title, genres, poster });
+        btn.textContent = '✓'; btn.classList.add('in-list'); btn.title = 'Remove from My List';
+    }
+    saveMyList(list);
+    const mb = document.getElementById('modalMyListBtn');
+    if (mb && mb.dataset.title === title) syncModalBtn(mb, title);
+}
+
+function syncModalBtn(btn, title) {
+    btn.textContent = isInList(title) ? '✓ In My List' : '+ My List';
+    btn.classList.toggle('in-list', isInList(title));
+}
+
+function toggleMyListModal(btn) {
+    const { title, genres, poster } = btn.dataset;
+    let list = getMyList();
+    list = isInList(title) ? list.filter(m => m.title !== title) : [...list, { title, genres, poster }];
+    saveMyList(list);
+    syncModalBtn(btn, title);
+    document.querySelectorAll('.card').forEach(c => {
+        if (c.dataset.title !== title) return;
+        const cb = c.querySelector('.card-mylist-btn');
+        if (cb) { cb.textContent = isInList(title) ? '✓' : '+'; cb.classList.toggle('in-list', isInList(title)); }
+    });
+}
+
+function syncAllCardButtons() {
+    document.querySelectorAll('.card').forEach(card => {
+        const btn = card.querySelector('.card-mylist-btn');
+        if (!btn) return;
+        const inList = isInList(card.dataset.title);
+        btn.textContent = inList ? '✓' : '+';
+        btn.classList.toggle('in-list', inList);
+        btn.title = inList ? 'Remove from My List' : 'Add to My List';
+    });
+}
+
+/* MY LIST PAGE */
+function buildMyListPage() {
+    const container = document.getElementById('myListContainer');
+    if (!container) return;
+    const list = getMyList();
+    if (!list.length) {
+        container.innerHTML = `<div class="mylist-empty"><div class="big">📋</div><p>Your list is empty.<br>Browse movies and click <strong>+</strong> to add them here.</p></div>`;
+        return;
+    }
+    const row = document.createElement('div');
+    row.className = 'movie-row';
+    list.forEach((m, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.animationDelay = `${idx * 0.07}s`;
+        card.dataset.title  = m.title;
+        card.dataset.genres = m.genres || '';
+        card.dataset.poster = m.poster || '';
+        card.innerHTML = `
+            ${m.poster
+                ? `<img class="card-poster" src="${m.poster}" alt="${m.title}" loading="lazy" decoding="async"
+                        onload="this.classList.add('loaded')"
+                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                   <div class="card-no-poster" style="display:none;"><span class="icon">🎬</span><span class="fallback-title">${m.title}</span></div>`
+                : `<div class="card-no-poster"><span class="icon">🎬</span><span class="fallback-title">${m.title}</span></div>`}
+            <div class="card-info">
+                <div class="card-title">${m.title}</div>
+                <div class="card-genre">${m.genres||''}</div>
+            </div>
+            <button class="card-mylist-btn in-list" title="Remove from My List">✓</button>
+            <div class="card-play">
+                <svg width="13" height="15" viewBox="0 0 13 15" fill="none"><path d="M1 1L12 7.5L1 14V1Z" fill="#141414"/></svg>
+            </div>`;
+
+        card.querySelector('.card-mylist-btn').addEventListener('click', e => {
+            e.stopPropagation();
+            card.style.animation = 'modalOut 0.25s ease forwards';
+            setTimeout(() => {
+                saveMyList(getMyList().filter(x => x.title !== m.title));
+                card.remove();
+                if (!row.children.length) buildMyListPage();
+            }, 230);
+        });
+        card.querySelector('.card-play').addEventListener('click', e => { e.stopPropagation(); openModal(e, m.title); });
+        card.addEventListener('click', () => openModal(null, m.title));
+        row.appendChild(card);
+    });
+    container.innerHTML = '';
+    container.appendChild(row);
+}
+
+/* MODAL */
+function openModal(e, title) {
+    if (e) e.stopPropagation();
+    const overlay = document.getElementById('movieModal');
+    const box     = document.getElementById('modalBox');
+    const content = document.getElementById('modalContent');
+    content.innerHTML = '<div class="modal-loading"><div class="spinner"></div>Loading…</div>';
+    box.classList.remove('closing');
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+
+    fetch('/movie-detail?title=' + encodeURIComponent(title))
+        .then(r => r.json())
+        .then(d => {
+            const inList = isInList(title);
+            const topMedia = d.trailer
+                ? `<iframe class="modal-trailer" src="https://www.youtube.com/embed/${d.trailer}?autoplay=1&mute=1&rel=0" allowfullscreen allow="autoplay; encrypted-media"></iframe>`
+                : (d.backdrop
+                    ? `<img class="modal-backdrop" src="${d.backdrop}" alt="${title}">`
+                    : `<div class="modal-loading" style="height:220px"><div class="spinner"></div></div>`);
+
+            /* Build genre pills from pipe-separated or comma-separated genres */
+            const genreList = (d.genres || '').split(/[|,]/).map(g => g.trim()).filter(Boolean);
+            const genrePills = genreList.map(g => `<span class="modal-genre-pill">${g}</span>`).join('');
+
+            content.innerHTML = `
+                ${topMedia}
+                <div class="modal-body">
+                    <div class="modal-title">${title}</div>
+                    <div class="modal-meta">
+                        ${d.year    ? `<span class="modal-year">${d.year}</span>` : ''}
+                        ${d.rating  ? `<span class="modal-rating">★ ${d.rating}</span>` : ''}
+                        ${d.runtime ? `<span class="modal-runtime">${d.runtime} min</span>` : ''}
+                    </div>
+                    ${genrePills ? `<div class="modal-genre-pills">${genrePills}</div>` : ''}
+                    <div class="modal-summary-block">
+                        <div class="modal-summary-label">Summary</div>
+                        <p class="modal-overview">${d.overview || 'No description available.'}</p>
+                    </div>
+                    <div class="modal-actions">
+                        ${d.trailer ? `<button class="btn-play" onclick="window.open('https://www.youtube.com/watch?v=${d.trailer}','_blank')">▶ Watch Trailer</button>` : ''}
+                        <button class="btn-mylist-modal ${inList ? 'in-list' : ''}"
+                                id="modalMyListBtn"
+                                data-title="${title}"
+                                data-genres="${d.genres || ''}"
+                                data-poster="${d.poster || ''}"
+                                onclick="toggleMyListModal(this)">
+                            ${inList ? '✓ In My List' : '+ My List'}
+                        </button>
+                    </div>
+                </div>`;
+        })
+        .catch(() => {
+            content.innerHTML = `<div class="modal-body"><div class="modal-title">${title}</div><p class="modal-overview">Could not load details. Check your connection.</p></div>`;
+        });
+}
+
+function closeModal() {
+    const box     = document.getElementById('modalBox');
+    const overlay = document.getElementById('movieModal');
+    box.classList.add('closing');
+    const iframe = document.querySelector('#modalContent iframe');
+    if (iframe) iframe.src = '';
+    setTimeout(() => { overlay.classList.remove('open'); box.classList.remove('closing'); document.body.style.overflow = ''; }, 260);
+}
+function closeModalOnBg(e) { if (e.target === document.getElementById('movieModal')) closeModal(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* Card click → modal */
+document.querySelectorAll('.card').forEach(card => {
+    card.addEventListener('click', function(e) {
+        if (e.target.closest('.card-mylist-btn')) return;
+        openModal(e, this.dataset.title);
+    });
+});
+
+/* AUTOCOMPLETE */
+const searchBox   = document.getElementById('searchBox');
+const suggestions = document.getElementById('suggestions');
+let debounceTimer;
+searchBox.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    const q = searchBox.value.trim();
+    if (!q) { suggestions.innerHTML = ''; return; }
+    debounceTimer = setTimeout(async () => {
+        try {
+            const data = await fetch('/search?q=' + encodeURIComponent(q)).then(r => r.json());
+            const frag = document.createDocumentFragment();
+            data.forEach(movie => {
+                const item = document.createElement('a');
+                item.className   = 'list-group-item';
+                item.textContent = movie;
+                item.addEventListener('mousedown', () => { searchBox.value = movie; suggestions.innerHTML = ''; });
+                frag.appendChild(item);
+            });
+            suggestions.innerHTML = '';
+            suggestions.appendChild(frag);
+        } catch (_) {}
+    }, 220);
+});
+document.addEventListener('click', e => { if (!searchBox.contains(e.target)) suggestions.innerHTML = ''; });
+
+/* NAVBAR SCROLL */
+window.addEventListener('scroll', () => {
+    document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+}, { passive: true });
+
+/* SCROLL FADE IN */
+const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('show'); observer.unobserve(entry.target); } });
+}, { threshold: 0.08 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+/* INIT */
+syncAllCardButtons();
+buildMyListPage();
+</script>
+</body>
+</html>
